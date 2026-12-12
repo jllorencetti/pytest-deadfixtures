@@ -1,3 +1,4 @@
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -421,7 +422,20 @@ def test_fixture_values_not_kept_alive_without_dup_fixtures(pytester):
     result.assert_outcomes(passed=2)
 
 
-@pytest.mark.parametrize("directory", ("site-packages", "dist-packages", "<string>"))
+@pytest.mark.parametrize(
+    "directory",
+    (
+        "site-packages",
+        "dist-packages",
+        pytest.param(
+            "<string>",
+            marks=pytest.mark.skipif(
+                sys.platform == "win32",
+                reason="Windows does not allow '<' or '>' in file names",
+            ),
+        ),
+    ),
+)
 def test_should_not_list_fixtures_from_unrelated_directories(
     pytester, message_template, directory
 ):
