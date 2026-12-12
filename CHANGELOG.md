@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added a `pytest-deadfixtures` Agent Skill, following the [Library Skills](https://library-skills.io/) project, bundled with the package for running the plugin and acting on its reports.
+
 ### Fixed
 
 - Sped up `--dead-fixtures` on large test suites by checking each used fixture definition once instead of once per test item.

@@ -16,6 +16,16 @@ git clone https://github.com/jllorencetti/pytest-deadfixtures.git
 cd pytest-deadfixtures
 ```
 
+## Project structure
+
+- `src/pytest_deadfixtures/plugin.py` holds the whole plugin: the command-line
+  options, the pytest hooks and the reports. pytest loads it through the
+  `pytest11` entry point declared in `pyproject.toml`.
+- `src/pytest_deadfixtures/__init__.py` exports the public API, the
+  `deadfixtures_ignore` decorator.
+- `tests/test_plugin.py` runs the plugin on small generated projects with the
+  `pytester` fixture, enabled in `tests/conftest.py`.
+
 ## Tests and checks
 
 Run the test suite with coverage:
@@ -40,6 +50,13 @@ hatch check fmt
 
 The CI workflow runs these checks and tests across the supported Python
 implementations and pytest versions.
+
+## Documentation
+
+Record user-visible changes under `[Unreleased]` in `CHANGELOG.md`. When a
+change affects how the plugin is run or what it reports, also update the usage
+skill bundled with the package, in
+`src/pytest_deadfixtures/.agents/skills/pytest-deadfixtures/SKILL.md`.
 
 ## Pull requests
 
