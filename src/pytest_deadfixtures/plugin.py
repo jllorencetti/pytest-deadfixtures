@@ -32,6 +32,7 @@ class AvailableFixture(NamedTuple):
     relpath: str
     argname: str
     fixturedef: Any
+    loc: str
 
 
 class CachedFixture(NamedTuple):
@@ -164,7 +165,7 @@ def get_fixtures(session: pytest.Session) -> list[AvailableFixture]:
         ):
             available.append(
                 AvailableFixture(
-                    bestrelpath(curdir, Path(loc)), fixturedef.argname, fixturedef
+                    bestrelpath(curdir, Path(loc)), fixturedef.argname, fixturedef, loc
                 )
             )
 
@@ -193,7 +194,7 @@ def get_used_fixturesdefs(session: pytest.Session):
 
 def get_parametrized_fixtures(
     session: pytest.Session, available_fixtures: list[AvailableFixture]
-):
+) -> list[AvailableFixture]:
     params_values = []
     for test_function in session.items:
         try:
@@ -204,7 +205,7 @@ def get_parametrized_fixtures(
             continue
 
     return [
-        available.fixturedef
+        available
         for available in available_fixtures
         if available.fixturedef.argname in params_values
     ]
@@ -310,13 +311,19 @@ def show_dead_fixtures(
     available_fixtures = get_fixtures(session)
     param_fixtures = get_parametrized_fixtures(session, available_fixtures)
 
-    curdir = Path.cwd()
+    curdir = str(Path.cwd())
+    loc_by_fixturedef = {
+        fixture.fixturedef: fixture.loc for fixture in available_fixtures
+    }
 
-    def _fixture_key(fixturedef):
-        return fixturedef.argname, getlocation(fixturedef.func, curdir)
+    def _used_fixture_key(fixturedef):
+        loc = loc_by_fixturedef.get(fixturedef)
+        if loc is None:
+            loc = getlocation(fixturedef.func, curdir)
+        return fixturedef.argname, loc
 
-    used_keys = {_fixture_key(fixturedef) for fixturedef in used_fixtures}
-    param_keys = {_fixture_key(fixturedef) for fixturedef in param_fixtures}
+    known_keys = {_used_fixture_key(fixturedef) for fixturedef in used_fixtures}
+    known_keys.update((fixture.argname, fixture.loc) for fixture in param_fixtures)
 
     # Separate ignored and unused fixtures
     ignored_fixtures = [
@@ -328,9 +335,8 @@ def show_dead_fixtures(
     unused_fixtures = [
         fixture
         for fixture in available_fixtures
-        if _fixture_key(fixture.fixturedef) not in used_keys
-        and _fixture_key(fixture.fixturedef) not in param_keys
-        and not is_ignored_fixture(fixture.fixturedef)
+        if not is_ignored_fixture(fixture.fixturedef)
+        and (fixture.argname, fixture.loc) not in known_keys
     ]
 
     tw.line()

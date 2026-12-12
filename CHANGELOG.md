@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Sped up `--dead-fixtures` on large test suites by checking each used fixture definition once instead of once per test item.
+- Fixed a slowdown in `--dead-fixtures` introduced in 4.0.0 on large test suites: each used fixture definition is now checked once instead of once per test item, and each available fixture's location is computed at most once ([#73]).
 
 ## [4.0.0] - 2026-10-29
 
@@ -155,3 +155,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.2.2]: https://github.com/jllorencetti/pytest-deadfixtures/compare/0.2.1...0.2.2
 [0.2.1]: https://github.com/jllorencetti/pytest-deadfixtures/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/jllorencetti/pytest-deadfixtures/releases/tag/0.2.0
+
+[#73]: https://github.com/jllorencetti/pytest-deadfixtures/issues/73
