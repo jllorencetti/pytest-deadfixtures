@@ -57,6 +57,9 @@ parallel = true
 [tool.coverage.report]
 precision = 2
 
+[tool.hatch.build.targets.sdist]
+exclude = ["/.agents", "/.claude", "/.github"]
+
 [tool.hatch.version]
 source = "vcs"
 
