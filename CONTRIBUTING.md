@@ -58,6 +58,19 @@ change affects how the plugin is run or what it reports, also update the usage
 skill bundled with the package, in
 `src/pytest_deadfixtures/.agents/skills/pytest-deadfixtures/SKILL.md`.
 
+## GitHub Actions
+
+Every action used in `.github/workflows/` is pinned by
+`.github/workflows/actions.lock`, managed by the
+[`gh actions-lock`](https://gh.io/actions-lockfile) extension:
+
+- After editing a workflow, run `gh actions-lock` and commit the lockfile in the
+  same change. Never edit `actions.lock` by hand.
+- Check it with `gh actions-lock --verify` (read-only). If a tag moved upstream,
+  investigate before running `gh actions-lock --relock`.
+- New workflows must declare minimal `permissions` and use
+  `persist-credentials: false` on `actions/checkout`.
+
 ## Pull requests
 
 - Keep changes focused and explain the user-visible reason for the change.
