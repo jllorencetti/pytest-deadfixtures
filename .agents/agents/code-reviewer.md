@@ -109,7 +109,8 @@ Documentation and repository rules:
 - Changes that require users to change their test suite, CI or command line are
   described under `Unreleased` in
   `src/pytest_deadfixtures/.agents/skills/pytest-deadfixtures-upgrade/SKILL.md`.
-- New or changed workflows declare minimal `permissions` and use
+- Workflow changes come with an updated `.github/workflows/actions.lock` in the same
+  change. New or changed workflows declare minimal `permissions` and use
   `persist-credentials: false` on `actions/checkout` when they do not push.
 - Commit messages are Conventional Commits with the types listed in `AGENTS.md`, with
   `!` on breaking changes.

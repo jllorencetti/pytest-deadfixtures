@@ -16,6 +16,15 @@ repos:
       - id: detect-private-key
       - id: forbid-new-submodules
 
+  - repo: local
+    hooks:
+      - id: actions-lock
+        name: verify GitHub Actions lockfile
+        entry: gh actions-lock --verify-local --no-fix
+        language: system
+        files: ^\.github/workflows/
+        pass_filenames: false
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:
