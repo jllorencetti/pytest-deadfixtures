@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Excluded dynamically generated fixtures with a `<string>` location from `--dup-fixtures` reports.
 - Sped up `--dead-fixtures` on large test suites by checking each used fixture definition once instead of once per test item.
 
 ## [4.0.0] - 2026-10-29

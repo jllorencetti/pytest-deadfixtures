@@ -250,6 +250,9 @@ def pytest_fixture_post_finalizer(fixturedef, request):
         curdir = Path.cwd()
         loc = getlocation(fixturedef.func, str(curdir))
 
+        if loc.startswith("<string>:"):
+            return
+
         cached_fixtures.append(
             CachedFixture(
                 fixturedef, bestrelpath(curdir, Path(loc)), fixturedef.cached_result[0]
