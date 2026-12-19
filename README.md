@@ -60,9 +60,9 @@ pytest --dead-fixtures -v
 ### Listing repeated fixtures
 
 The `--dup-fixtures` option compares fixture return values to find possible
-duplicates. Fixtures without a truthy return value are skipped. Treat the report
-as a hint and verify that the fixtures provide the same functionality before
-removing one.
+duplicates. It skips fixtures defined in `<string>` and fixtures without a truthy
+return value. Treat the report as a hint and verify that the fixtures provide the
+same functionality before removing one.
 
 Unlike `--dead-fixtures`, this option runs the tests:
 

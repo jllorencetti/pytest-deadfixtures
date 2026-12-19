@@ -191,13 +191,14 @@ Fixture name: other_settings, location: test_ok.py:14
   objects with a `__dict__` are compared by their attributes, functions by
   identity, other values with `==`. Fixtures in the same location are never
   paired.
+- Fixtures generated with a `<string>` source location are skipped.
 - Fixtures whose value is falsy (`None`, `0`, `""`, empty containers) are never
   compared, nor fixtures that did not run.
 - Nothing is printed when no pair matches, or when the session failed (failed
   tests or errors).
 - The exit code is the test run's; `--dup-fixtures` never fails the run.
-- It keeps every fixture value alive until the end of the session, so memory
-  use grows on large suites. Without the option, values are not kept.
+- It keeps cached fixture values alive until the end of the session, so
+  memory use grows on large suites. Without the option, values are not kept.
 - `--dup-fixtures` together with `--dead-fixtures` runs only the dead-fixture
   check.
 

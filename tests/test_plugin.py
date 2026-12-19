@@ -385,6 +385,40 @@ def test_repeated_fixtures_found(pytester):
     assert "someclass_samefixture" in result.stdout.str()
 
 
+def test_dont_list_generated_fixtures_as_duplicates(pytester):
+    pytester.makepyfile(
+        r"""
+        import pytest
+
+
+        exec("@pytest.fixture\ndef generated(): return 42")
+
+
+        @pytest.fixture
+        def first():
+            return 42
+
+
+        @pytest.fixture
+        def second():
+            return 42
+
+
+        def test_values(generated, first, second):
+            assert generated == first == second
+        """
+    )
+
+    result = pytester.runpytest("--dup-fixtures")
+
+    assert result.ret == EXIT_CODE_SUCCESS
+    result.assert_outcomes(passed=1)
+    output = result.stdout.str()
+    assert "Fixture name: first," in output
+    assert "Fixture name: second," in output
+    assert "Fixture name: generated," not in output
+
+
 def test_fixture_values_not_kept_alive_without_dup_fixtures(pytester):
     pytester.makepyfile(
         """
