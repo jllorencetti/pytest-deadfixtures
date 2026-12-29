@@ -51,6 +51,10 @@ Fixture name: some_fixture, location: test_write_docs_when_verbose.py:5
 no tests ran
 ```
 
+If a test uses an override such as `def db(db): ...`, both the override and
+the parent fixture it requests count as used. An override such as
+`def db(): ...` can leave the parent unused.
+
 Use verbosity to include fixture docstrings in the report:
 
 ```console

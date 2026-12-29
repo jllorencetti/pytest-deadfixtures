@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Sped up `--dead-fixtures` on large test suites by checking each used fixture definition once instead of once per test item.
+- Fixed `--dead-fixtures` reporting a parent fixture as unused when an override requests it by the same name.
 
 ## [4.0.0] - 2026-10-29
 

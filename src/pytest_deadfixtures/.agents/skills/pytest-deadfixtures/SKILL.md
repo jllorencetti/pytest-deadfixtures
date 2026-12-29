@@ -92,6 +92,10 @@ fixtures:
 - an argument of a test function or method;
 - requested by another fixture that a test needs (a chain of fixtures that no
   test reaches is reported whole);
+- a parent fixture requested by a same-name override. For example, if a test
+  uses `def db(db): ...`, the next outer `db` also counts as used. This follows
+  each request up the chain until an override such as `def db(): ...` replaces
+  its parent without requesting it;
 - `autouse=True` fixtures in scope of a test;
 - `@pytest.mark.usefixtures("name")`;
 - `@pytest.mark.parametrize(..., indirect=True)` arguments;
@@ -112,9 +116,6 @@ they are used:
 - Fixtures only requested dynamically with `request.getfixturevalue("name")`,
   when the name is not a `parametrize` string value, including names read from
   `params=` of another fixture.
-- An overridden fixture whose override requests it under the same name (a
-  `conftest.py` fixture `db` overridden by `def db(db): ...` in a sub-directory):
-  only the closest definition counts as used, so the outer one is reported.
 - Fixtures used only by tests that were not collected: deselected by `-k`,
   `-m` or the given paths, skipped at collection with
   `pytest.skip(allow_module_level=True)`, or in files outside `testpaths` or
