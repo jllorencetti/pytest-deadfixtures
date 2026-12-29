@@ -184,10 +184,14 @@ def get_used_fixturesdefs(session: pytest.Session):
             # this test item does not use any fixtures
             continue
 
-        for fixturedefs in info.name2fixturedefs.values():
-            if fixturedefs is None:
+        for name, fixturedefs in info.name2fixturedefs.items():
+            if not fixturedefs:
                 continue
-            fixturesdefs[fixturedefs[-1]] = None
+            # An override can request the next outer definition by its own name.
+            for fixturedef in reversed(fixturedefs):
+                fixturesdefs[fixturedef] = None
+                if name not in fixturedef.argnames:
+                    break
     return list(fixturesdefs)
 
 

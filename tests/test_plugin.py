@@ -582,6 +582,49 @@ def test_dont_list_fixture_used_by_another_fixture(pytester, message_template):
         assert message not in result.stdout.str()
 
 
+@pytest.mark.parametrize(
+    "override, exit_code",
+    [
+        ("def db(db): return db + 1", EXIT_CODE_SUCCESS),
+        ("def db(): return 2", EXIT_CODE_ERROR),
+    ],
+)
+def test_same_name_fixture_overrides(pytester, message_template, override, exit_code):
+    pytester.makeconftest(
+        """
+        import pytest
+
+        @pytest.fixture
+        def db():
+            return 1
+        """
+    )
+    pytester.makepyfile(
+        test_db=f"""
+        import pytest
+
+        @pytest.fixture
+        {override}
+
+        class TestDB:
+            @pytest.fixture
+            def db(self, db):
+                return db + 1
+
+            def test_value(self, db):
+                assert db == 3
+        """
+    )
+
+    result = pytester.runpytest("--dead-fixtures")
+
+    assert result.ret == exit_code
+    if exit_code == EXIT_CODE_ERROR:
+        # The module replaces the conftest fixture, but the class uses the module's.
+        assert UNUSED_FIXTURES_FOUND_HEADLINE.format(count=1) in result.stdout.str()
+        assert message_template.format("db", "conftest") in result.stdout.str()
+
+
 def test_list_derived_fixtures_if_not_used_by_tests(pytester, message_template):
     pytester.makepyfile(
         """
