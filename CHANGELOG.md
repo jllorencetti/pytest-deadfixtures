@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Sped up `--dead-fixtures` on large test suites by checking each used fixture definition once instead of once per test item.
+- Skipped the `--dead-fixtures` report and exited with pytest's collection-error status (`2` by default, `1` with `--continue-on-collection-errors`) when test collection fails, avoiding false unused-fixture reports and zero exit codes.
 
 ## [4.0.0] - 2026-10-29
 

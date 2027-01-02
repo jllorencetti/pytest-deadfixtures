@@ -7,7 +7,9 @@ from pytest_deadfixtures.plugin import (
     DUPLICATE_FIXTURES_HEADLINE,
     EXIT_CODE_ERROR,
     EXIT_CODE_SUCCESS,
+    IGNORED_FIXTURES_HEADLINE,
     UNUSED_FIXTURES_FOUND_HEADLINE,
+    UNUSED_FIXTURES_NOT_FOUND_HEADLINE,
     get_used_fixturesdefs,
 )
 
@@ -866,3 +868,290 @@ def test_result_without_dict_is_not_compared_by_dict(pytester):
 
     assert result.ret == 0, result.stdout.str()
     assert DUPLICATE_FIXTURES_HEADLINE not in result.stdout.str()
+
+
+@pytest.mark.parametrize(
+    ("use_fixture_in_ok_test", "extra_args", "expected_exit_code"),
+    [
+        (False, (), pytest.ExitCode.INTERRUPTED),
+        (True, (), pytest.ExitCode.INTERRUPTED),
+        (False, ("--continue-on-collection-errors",), pytest.ExitCode.TESTS_FAILED),
+        (True, ("--continue-on-collection-errors",), pytest.ExitCode.TESTS_FAILED),
+    ],
+)
+def test_collection_error_skips_report_and_returns_pytest_exit_code(
+    pytester, use_fixture_in_ok_test, extra_args, expected_exit_code
+):
+    pytester.makepyfile(
+        conftest="""
+        import pytest
+
+
+        @pytest.fixture
+        def db():
+            return 1
+    """,
+        test_broken="""
+        raise RuntimeError("broken import")
+
+
+        def test_db(db):
+            assert db == 1
+    """,
+        test_ok=(
+            """
+            def test_ok(db):
+                assert db == 1
+            """
+            if use_fixture_in_ok_test
+            else """
+            def test_ok():
+                pass
+            """
+        ),
+    )
+
+    result = pytester.runpytest("--dead-fixtures", *extra_args)
+    output = result.stdout.str()
+
+    assert result.ret == expected_exit_code
+    assert "ERROR collecting test_broken.py" in output
+    assert "RuntimeError: broken import" in output
+    if "--continue-on-collection-errors" in extra_args:
+        assert "Interrupted:" not in output
+    else:
+        assert "1 error during collection" in output
+    assert UNUSED_FIXTURES_FOUND_HEADLINE.split("{count}")[0] not in output
+    assert UNUSED_FIXTURES_NOT_FOUND_HEADLINE not in output
+    assert "Fixture name: db" not in output
+
+
+def test_collection_syntax_error_skips_report(pytester):
+    pytester.makepyfile(
+        conftest="""
+        import pytest
+
+
+        @pytest.fixture
+        def db():
+            return 1
+    """,
+        test_syntax_error="""
+        def broken(:
+            pass
+    """,
+        test_ok="""
+        def test_ok():
+            pass
+    """,
+    )
+
+    result = pytester.runpytest("--dead-fixtures")
+    output = result.stdout.str()
+
+    assert result.ret == pytest.ExitCode.INTERRUPTED
+    assert "ERROR collecting test_syntax_error.py" in output
+    assert "SyntaxError" in output
+    assert UNUSED_FIXTURES_FOUND_HEADLINE.split("{count}")[0] not in output
+    assert UNUSED_FIXTURES_NOT_FOUND_HEADLINE not in output
+    assert "Fixture name: db" not in output
+
+
+def test_collection_error_in_subdir_conftest_skips_report(pytester):
+    pytester.makepyfile(
+        conftest="""
+        import pytest
+
+
+        @pytest.fixture
+        def db():
+            return 1
+    """,
+        test_ok="""
+        def test_ok():
+            pass
+    """,
+    )
+    sub = pytester.mkdir("sub")
+    (sub / "conftest.py").write_text(
+        'raise ImportError("missing dependency")\n',
+        encoding="utf-8",
+    )
+    (sub / "test_sub.py").write_text(
+        "def test_sub(db):\n    assert db == 1\n",
+        encoding="utf-8",
+    )
+
+    result = pytester.runpytest("--dead-fixtures")
+    output = result.stdout.str()
+
+    assert result.ret == pytest.ExitCode.INTERRUPTED
+    assert "ERROR collecting" in output
+    assert "ImportError: missing dependency" in output
+    assert UNUSED_FIXTURES_FOUND_HEADLINE.split("{count}")[0] not in output
+    assert UNUSED_FIXTURES_NOT_FOUND_HEADLINE not in output
+    assert "Fixture name: db" not in output
+
+
+def test_multiple_collection_errors_report_plural_interrupted_message(pytester):
+    pytester.makepyfile(
+        conftest="""
+        import pytest
+
+
+        @pytest.fixture
+        def db():
+            return 1
+    """,
+        test_broken_one="""
+        raise RuntimeError("first failure")
+    """,
+        test_broken_two="""
+        raise RuntimeError("second failure")
+    """,
+    )
+
+    result = pytester.runpytest("--dead-fixtures")
+    output = result.stdout.str()
+
+    assert result.ret == pytest.ExitCode.INTERRUPTED
+    assert "ERROR collecting test_broken_one.py" in output
+    assert "ERROR collecting test_broken_two.py" in output
+    assert "2 errors during collection" in output
+    assert UNUSED_FIXTURES_FOUND_HEADLINE.split("{count}")[0] not in output
+    assert UNUSED_FIXTURES_NOT_FOUND_HEADLINE not in output
+    assert "Fixture name: db" not in output
+
+
+def test_collection_error_skips_ignored_fixtures_report(pytester):
+    pytester.makepyfile(
+        conftest="""
+        import pytest
+        from pytest_deadfixtures import deadfixtures_ignore
+
+
+        @pytest.fixture
+        @deadfixtures_ignore
+        def ignored_db():
+            return 1
+    """,
+        test_broken="""
+        raise RuntimeError("broken import")
+    """,
+    )
+
+    result = pytester.runpytest("--dead-fixtures", "--show-ignored-fixtures")
+    output = result.stdout.str()
+
+    assert result.ret == pytest.ExitCode.INTERRUPTED
+    assert "ERROR collecting test_broken.py" in output
+    assert "RuntimeError: broken import" in output
+    assert IGNORED_FIXTURES_HEADLINE.split("{count}")[0] not in output
+    assert UNUSED_FIXTURES_FOUND_HEADLINE.split("{count}")[0] not in output
+    assert UNUSED_FIXTURES_NOT_FOUND_HEADLINE not in output
+    assert "Fixture name: ignored_db" not in output
+
+
+def test_module_level_skip_is_not_treated_as_collection_error(pytester):
+    pytester.makepyfile(
+        conftest="""
+        import pytest
+
+
+        @pytest.fixture
+        def used_fixture():
+            return 1
+
+
+        @pytest.fixture
+        def unused_fixture():
+            return 2
+    """,
+        test_skipped="""
+        import pytest
+
+        pytest.skip("optional dependency", allow_module_level=True)
+    """,
+        test_ok="""
+        def test_ok(used_fixture):
+            assert used_fixture == 1
+    """,
+    )
+
+    result = pytester.runpytest("--dead-fixtures")
+    output = result.stdout.str()
+
+    assert result.ret == EXIT_CODE_ERROR
+    assert UNUSED_FIXTURES_FOUND_HEADLINE.format(count=1) in output
+    assert "Fixture name: unused_fixture" in output
+    assert "Fixture name: used_fixture" not in output
+
+
+@pytest.mark.parametrize("extra_arg", ["-q", "--dup-fixtures"])
+def test_collection_error_with_quiet_or_dup_fixtures_skips_reports(pytester, extra_arg):
+    pytester.makepyfile(
+        conftest="""
+        import pytest
+
+
+        @pytest.fixture
+        def db():
+            return 1
+    """,
+        test_broken="""
+        raise RuntimeError("broken import")
+
+
+        def test_db(db):
+            assert db == 1
+    """,
+        test_ok="""
+        def test_ok():
+            pass
+    """,
+    )
+
+    result = pytester.runpytest("--dead-fixtures", extra_arg)
+    output = result.stdout.str()
+
+    assert result.ret == pytest.ExitCode.INTERRUPTED
+    assert "ERROR collecting test_broken.py" in output
+    assert "RuntimeError: broken import" in output
+    assert DUPLICATE_FIXTURES_HEADLINE not in output
+    assert UNUSED_FIXTURES_FOUND_HEADLINE.split("{count}")[0] not in output
+    assert UNUSED_FIXTURES_NOT_FOUND_HEADLINE not in output
+    assert "Fixture name: db" not in output
+
+
+def test_collection_error_with_collect_only_skips_report(pytester):
+    pytester.makepyfile(
+        conftest="""
+        import pytest
+
+
+        @pytest.fixture
+        def db():
+            return 1
+    """,
+        test_broken="""
+        raise RuntimeError("broken import")
+
+
+        def test_db(db):
+            assert db == 1
+    """,
+        test_ok="""
+        def test_ok():
+            pass
+    """,
+    )
+
+    result = pytester.runpytest("--dead-fixtures", "--collect-only")
+    output = result.stdout.str()
+
+    assert result.ret == pytest.ExitCode.INTERRUPTED
+    assert "ERROR collecting test_broken.py" in output
+    assert "RuntimeError: broken import" in output
+    assert UNUSED_FIXTURES_FOUND_HEADLINE.split("{count}")[0] not in output
+    assert UNUSED_FIXTURES_NOT_FOUND_HEADLINE not in output
+    assert "Fixture name: db" not in output

@@ -302,6 +302,14 @@ def show_dead_fixtures(
     config: pytest.Config, session: pytest.Session
 ) -> int | pytest.ExitCode | None:
     session.perform_collect()
+    if session.testsfailed:
+        if config.option.continue_on_collection_errors:
+            return pytest.ExitCode.TESTS_FAILED
+        plural = "s" if session.testsfailed != 1 else ""
+        raise session.Interrupted(
+            f"{session.testsfailed} error{plural} during collection"
+        )
+
     tw = _pytest.config.create_terminal_writer(config)
     show_fixture_doc = config.getvalue("show_fixture_doc")
     show_ignored = config.getvalue("show_ignored_fixtures")

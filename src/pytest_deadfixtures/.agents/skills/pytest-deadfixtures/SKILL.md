@@ -17,7 +17,9 @@ change the library.
 
 - `pytest --dead-fixtures`: collects the tests without running them, lists the
   fixtures no collected test uses, and exits with code 11 when it lists any, 0
-  otherwise. See [Unused fixtures](#unused-fixtures).
+  otherwise. On collection errors, it skips the report and exits with pytest's
+  collection-error code (2 by default, 1 with
+  `--continue-on-collection-errors`). See [Unused fixtures](#unused-fixtures).
 - `pytest --dead-fixtures -v`: also prints each unused fixture's docstring.
 - `pytest --dead-fixtures --show-ignored-fixtures`: also lists the fixtures
   excluded with `@deadfixtures_ignore`. See [Ignoring fixtures](#ignoring-fixtures).
@@ -70,6 +72,10 @@ no tests ran in 0.00s
 
 and exits with code 0.
 
+When test collection fails, the plugin skips the fixture report, leaves
+pytest's collection error output in place, and exits with code 2 (or 1 when
+`--continue-on-collection-errors` is passed).
+
 - Each line is `Fixture name: <name>, location: <path>:<line>`. The path is
   relative to the current directory, and the line is the first line of the
   fixture's definition, decorators included.
@@ -121,10 +127,6 @@ they are used:
   not matching `python_files`.
 - Fixtures used only by doctests, or by test items from other plugins that do
   not use pytest's fixture system.
-- Fixtures used by tests that failed to collect. A collection error does not
-  fail the run: pytest prints the error, and the report and exit code cover
-  only the tests that were collected, so the exit code can be 0 while tests
-  are missing. Fix collection errors first; see [CI usage](#ci-usage).
 
 ### Acting on the report
 
@@ -207,18 +209,20 @@ merging them.
 
 ## CI usage
 
-`--dead-fixtures` collects without running anything and does not fail on
-collection errors, so run it after the normal test run, which fails on them:
+`--dead-fixtures` collects without running tests. Collection errors skip the
+report and fail the step with pytest's collection-error exit code (2 by
+default, 1 with `--continue-on-collection-errors`), and exit code 11 fails
+the step when unused fixtures are found:
 
 ```yaml
 - run: pytest
 - run: pytest --dead-fixtures
 ```
 
-Exit code 11 fails the step when unused fixtures are found. Keep the same
-configuration, paths and markers as the normal run, so the same tests are
-collected. To add the check to a suite that already has unused fixtures, clean
-them up or mark the ones to keep with `@deadfixtures_ignore` first.
+Keep the same configuration, paths and markers as the normal run, so the same
+tests are collected. To add the check to a suite that already has unused
+fixtures, clean them up or mark the ones to keep with `@deadfixtures_ignore`
+first.
 
 `--dup-fixtures` is an exploratory tool: run it locally rather than in CI,
 where it only adds memory use and never fails.
